@@ -61,7 +61,6 @@ function run_passive_scan(PDO $pdo,int $scanId,string $target,array $config):voi
    foreach($checks as $key=>$meta) if(!isset($h[$key]) && !($key==='strict-transport-security' && parse_url($url,PHP_URL_SCHEME)!=='https')){
     save_finding($pdo,$scanId,$meta[0],$meta[1],'security_headers',$url,'The response did not include the '.$key.' header. This is an informational configuration observation, not proof of an exploitable vulnerability.',$meta[2]);$findings++;
    }
-   foreach(($res['info']['request_header']??[]) as $unused){}
    $server=$h['server']??'';if($server!==''){save_finding($pdo,$scanId,'HTTP server banner disclosed','info','information_disclosure',$url,'The response disclosed a Server header: '.$server,'Consider minimizing server banner details. Do not remove headers required for normal operation.',$server);$findings++;}
    $setCookie=$h['set-cookie']??'';if($setCookie!==''){
     if(stripos($setCookie,'httponly')===false){save_finding($pdo,$scanId,'Cookie missing HttpOnly attribute','low','cookie_security',$url,'At least one observed Set-Cookie header did not contain HttpOnly.','Set HttpOnly on session cookies that do not need JavaScript access.',$setCookie);$findings++;}
