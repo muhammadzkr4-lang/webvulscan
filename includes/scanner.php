@@ -7,8 +7,11 @@ function public_target(string $url): array {
     if (!$parts || empty($parts['host'])) throw new RuntimeException('Invalid target URL.');
     $scheme=strtolower($parts['scheme'] ?? '');
     if (!in_array($scheme,['http','https'],true)) throw new RuntimeException('Only HTTP and HTTPS targets are supported.');
+    if (!empty($parts['user']) || !empty($parts['pass'])) throw new RuntimeException('URLs containing embedded credentials are not accepted.');
     $host=strtolower(rtrim($parts['host'],'.'));
     if ($host==='localhost' || str_ends_with($host,'.localhost') || str_ends_with($host,'.local')) throw new RuntimeException('Local and private network targets are blocked.');
+    $port=(int)($parts['port'] ?? ($scheme==='https'?443:80));
+    if (($scheme==='https' && $port!==443) || ($scheme==='http' && $port!==80)) throw new RuntimeException('Only standard HTTP port 80 and HTTPS port 443 are allowed.');
     $records=@dns_get_record($host,DNS_A);
     $ips=[];
     if (is_array($records)) foreach($records as $rec) if (!empty($rec['ip'])) $ips[]=$rec['ip'];
@@ -16,7 +19,7 @@ function public_target(string $url): array {
     $ips=array_values(array_unique($ips));
     if (!$ips) throw new RuntimeException('Target hostname did not resolve.');
     foreach($ips as $ip) if (!filter_var($ip,FILTER_VALIDATE_IP,FILTER_FLAG_NO_PRIV_RANGE|FILTER_FLAG_NO_RES_RANGE)) throw new RuntimeException('Target resolves to a private or reserved IP address. This scanner blocks internal network access.');
-    return [$host,$ips[0],$scheme,(int)($parts['port'] ?? ($scheme==='https'?443:80))];
+    return [$host,$ips[0],$scheme,$port];
 }
 function safe_fetch(string $url, array $config): array {
     [$host,$ip,$scheme,$port]=public_target($url);
