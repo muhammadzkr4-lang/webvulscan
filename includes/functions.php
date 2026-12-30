@@ -8,7 +8,12 @@ function csrf_check(): void {
 }
 function current_user(): ?array { return $_SESSION['user'] ?? null; }
 function require_login(): array {
-    $u=current_user(); if (!$u) { header('Location: login.php'); exit; } return $u;
+    global $pdo;
+    $u=current_user(); if (!$u) { header('Location: login.php'); exit; }
+    $q=$pdo->prepare('SELECT id,name,email,role,status FROM users WHERE id=? LIMIT 1');
+    $q->execute([(int)$u['id']]); $fresh=$q->fetch();
+    if (!$fresh || $fresh['status']!=='active') { $_SESSION=[]; session_destroy(); header('Location: login.php?inactive=1'); exit; }
+    $_SESSION['user']=$fresh; return $fresh;
 }
 function require_admin(): array {
     $u=require_login(); if (($u['role'] ?? '')!=='admin') { http_response_code(403); exit('Administrator access required.'); } return $u;
